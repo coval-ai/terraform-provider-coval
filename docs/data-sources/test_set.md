@@ -36,6 +36,7 @@ data "coval_test_set" "support" {
 - `display_name` (String) Human-readable test-set name.
 - `name` (String) Canonical API resource name.
 - `parameters` (Dynamic) JSON object mapping parameter names to value arrays.
+- `prompt` (String) Instructions prepended to each test case's prompt in the simulator system prompt.
 - `slug` (String) URL-friendly test-set identifier.
 - `tags` (Set of String) Tags associated with the test set.
 - `test_case_count` (Number) Number of active test cases.

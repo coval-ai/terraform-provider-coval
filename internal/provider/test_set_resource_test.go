@@ -90,6 +90,7 @@ func TestTestSetResourceStateMapsPublicAPIResponse(t *testing.T) {
 	t.Parallel()
 
 	description := "Managed by Terraform"
+	prompt := "The caller is an existing customer."
 	testSetType := "SCENARIO"
 	testCaseCount := int64(2)
 	updateTime := "2026-09-15T01:00:00Z"
@@ -99,6 +100,7 @@ func TestTestSetResourceStateMapsPublicAPIResponse(t *testing.T) {
 		Slug:            "provider-test",
 		DisplayName:     "Provider test",
 		Description:     &description,
+		Prompt:          &prompt,
 		TestSetType:     &testSetType,
 		TestSetMetadata: json.RawMessage(`{"owner":"terraform"}`),
 		Parameters:      json.RawMessage(`{"locale":["en-US"]}`),
@@ -128,6 +130,9 @@ func TestTestSetResourceStateMapsPublicAPIResponse(t *testing.T) {
 	if got, want := state.Description, types.StringValue(description); !got.Equal(want) {
 		t.Errorf("description = %s, want %s", got, want)
 	}
+	if got, want := state.Prompt, types.StringValue(prompt); !got.Equal(want) {
+		t.Errorf("prompt = %s, want %s", got, want)
+	}
 	if got, want := state.TestSetType, types.StringValue(testSetType); !got.Equal(want) {
 		t.Errorf("test_set_type = %s, want %s", got, want)
 	}
@@ -149,7 +154,7 @@ func TestTestSetResourceStateMapsPublicAPIResponse(t *testing.T) {
 	assertDynamicJSONObject(t, "parameters", state.Parameters, remote.Parameters)
 }
 
-func TestTestSetStateMapsNullDescriptionByConsumer(t *testing.T) {
+func TestTestSetStateMapsNullTextByConsumer(t *testing.T) {
 	t.Parallel()
 
 	remote := client.TestSet{
@@ -170,6 +175,9 @@ func TestTestSetStateMapsNullDescriptionByConsumer(t *testing.T) {
 	if got, want := resourceState.Description, types.StringValue(""); !got.Equal(want) {
 		t.Errorf("resource description = %s, want %s", got, want)
 	}
+	if got, want := resourceState.Prompt, types.StringValue(""); !got.Equal(want) {
+		t.Errorf("resource prompt = %s, want %s", got, want)
+	}
 
 	dataSourceState, dataSourceDiagnostics := testSetDataSourceState(t.Context(), remote, nil)
 	if dataSourceDiagnostics.HasError() {
@@ -177,6 +185,30 @@ func TestTestSetStateMapsNullDescriptionByConsumer(t *testing.T) {
 	}
 	if !dataSourceState.Description.IsNull() {
 		t.Errorf("data-source description = %s, want null", dataSourceState.Description)
+	}
+	if !dataSourceState.Prompt.IsNull() {
+		t.Errorf("data-source prompt = %s, want null", dataSourceState.Prompt)
+	}
+}
+
+func TestUpdateTestSetInputClearsRemovedPrompt(t *testing.T) {
+	t.Parallel()
+
+	plan := testSetResourceModel{
+		DisplayName:     types.StringValue("Provider test"),
+		Description:     types.StringValue(""),
+		Prompt:          types.StringValue(""),
+		TestSetMetadata: types.DynamicNull(),
+		Parameters:      types.DynamicNull(),
+		Tags:            types.SetNull(types.StringType),
+	}
+
+	input, diagnostics := updateTestSetInput(t.Context(), plan)
+	if diagnostics.HasError() {
+		t.Fatalf("updateTestSetInput(): %v", diagnostics)
+	}
+	if input.Prompt == nil || *input.Prompt != "" {
+		t.Errorf("prompt = %v, want empty string", input.Prompt)
 	}
 }
 

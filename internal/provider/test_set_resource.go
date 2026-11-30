@@ -41,6 +41,7 @@ type testSetResourceModel struct {
 	Slug            types.String  `tfsdk:"slug"`
 	DisplayName     types.String  `tfsdk:"display_name"`
 	Description     types.String  `tfsdk:"description"`
+	Prompt          types.String  `tfsdk:"prompt"`
 	TestSetType     types.String  `tfsdk:"test_set_type"`
 	TestSetMetadata types.Dynamic `tfsdk:"test_set_metadata"`
 	Parameters      types.Dynamic `tfsdk:"parameters"`
@@ -97,6 +98,12 @@ func (r *testSetResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 			},
 			"description": schema.StringAttribute{
 				MarkdownDescription: "Test-set description.",
+				Optional:            true,
+				Computed:            true,
+				Default:             stringdefault.StaticString(""),
+			},
+			"prompt": schema.StringAttribute{
+				MarkdownDescription: "Instructions prepended to each test case's prompt in the simulator system prompt. Remove it or set \"\" to clear it.",
 				Optional:            true,
 				Computed:            true,
 				Default:             stringdefault.StaticString(""),
@@ -287,6 +294,7 @@ func createTestSetInput(ctx context.Context, plan testSetResourceModel) (client.
 	input := client.CreateTestSetInput{
 		DisplayName:     plan.DisplayName.ValueString(),
 		Description:     stringPointer(plan.Description),
+		Prompt:          stringPointer(plan.Prompt),
 		TestSetType:     stringPointer(plan.TestSetType),
 		TestSetMetadata: metadata,
 		Parameters:      parameters,
@@ -304,6 +312,7 @@ func updateTestSetInput(ctx context.Context, plan testSetResourceModel) (client.
 		DisplayName:     &createInput.DisplayName,
 		Slug:            createInput.Slug,
 		Description:     createInput.Description,
+		Prompt:          createInput.Prompt,
 		TestSetType:     createInput.TestSetType,
 		TestSetMetadata: createInput.TestSetMetadata,
 		Parameters:      createInput.Parameters,
@@ -328,7 +337,7 @@ func testSetDataSourceState(ctx context.Context, remote client.TestSet, config *
 	return testSetState(ctx, remote, config, types.StringNull())
 }
 
-func testSetState(ctx context.Context, remote client.TestSet, prior *testSetResourceModel, descriptionWhenNull types.String) (testSetResourceModel, diag.Diagnostics) {
+func testSetState(ctx context.Context, remote client.TestSet, prior *testSetResourceModel, unsetText types.String) (testSetResourceModel, diag.Diagnostics) {
 	var diagnostics diag.Diagnostics
 	var metadata types.Dynamic
 	var parameters types.Dynamic
@@ -358,7 +367,8 @@ func testSetState(ctx context.Context, remote client.TestSet, prior *testSetReso
 		Name:            types.StringValue(remote.Name),
 		Slug:            types.StringValue(remote.Slug),
 		DisplayName:     types.StringValue(remote.DisplayName),
-		Description:     descriptionWhenNull,
+		Description:     unsetText,
+		Prompt:          unsetText,
 		TestSetType:     types.StringNull(),
 		TestSetMetadata: metadata,
 		Parameters:      parameters,
@@ -371,6 +381,9 @@ func testSetState(ctx context.Context, remote client.TestSet, prior *testSetReso
 	}
 	if remote.Description != nil {
 		state.Description = types.StringValue(*remote.Description)
+	}
+	if remote.Prompt != nil {
+		state.Prompt = types.StringValue(*remote.Prompt)
 	}
 	if remote.TestSetType != nil {
 		state.TestSetType = types.StringValue(*remote.TestSetType)

@@ -44,6 +44,7 @@ Read-Only:
 - `display_name` (String)
 - `id` (String)
 - `name` (String)
+- `prompt` (String)
 - `slug` (String)
 - `tags` (Set of String)
 - `test_case_count` (Number)

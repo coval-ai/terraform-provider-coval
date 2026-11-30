@@ -55,6 +55,10 @@ func (d *testSetDataSource) Schema(_ context.Context, _ datasource.SchemaRequest
 				MarkdownDescription: "Test-set description.",
 				Computed:            true,
 			},
+			"prompt": schema.StringAttribute{
+				MarkdownDescription: "Instructions prepended to each test case's prompt in the simulator system prompt.",
+				Computed:            true,
+			},
 			"test_set_type": schema.StringAttribute{
 				MarkdownDescription: "Test-set type.",
 				Computed:            true,
