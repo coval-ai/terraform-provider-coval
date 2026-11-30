@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.3.0](https://github.com/coval-ai/terraform-provider-coval/compare/v2.2.0...v2.3.0) (2026-11-30)
+
+### Features
+
+* **test_set:** [COVAL-9978] support the test set prompt ([#29](https://github.com/coval-ai/terraform-provider-coval/issues/29)) ([e2a1bf0](https://github.com/coval-ai/terraform-provider-coval/commit/e2a1bf0b47513a38088082b0149f3d8d85b569b9))
+
 ## [2.2.0](https://github.com/coval-ai/terraform-provider-coval/compare/v2.1.1...v2.2.0) (2026-11-16)
 
 ### Features
