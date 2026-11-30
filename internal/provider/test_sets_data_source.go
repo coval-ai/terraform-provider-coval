@@ -33,6 +33,7 @@ type testSetSummaryModel struct {
 	Slug          types.String `tfsdk:"slug"`
 	DisplayName   types.String `tfsdk:"display_name"`
 	Description   types.String `tfsdk:"description"`
+	Prompt        types.String `tfsdk:"prompt"`
 	TestSetType   types.String `tfsdk:"test_set_type"`
 	TestCaseCount types.Int64  `tfsdk:"test_case_count"`
 	Tags          types.Set    `tfsdk:"tags"`
@@ -76,6 +77,7 @@ func (d *testSetsDataSource) Schema(_ context.Context, _ datasource.SchemaReques
 					"slug":            schema.StringAttribute{Computed: true},
 					"display_name":    schema.StringAttribute{Computed: true},
 					"description":     schema.StringAttribute{Computed: true},
+					"prompt":          schema.StringAttribute{Computed: true},
 					"test_set_type":   schema.StringAttribute{Computed: true},
 					"test_case_count": schema.Int64Attribute{Computed: true},
 					"tags":            schema.SetAttribute{ElementType: types.StringType, Computed: true},
@@ -138,6 +140,7 @@ func (d *testSetsDataSource) Read(ctx context.Context, req datasource.ReadReques
 			Slug:          types.StringValue(remote.Slug),
 			DisplayName:   types.StringValue(remote.DisplayName),
 			Description:   types.StringNull(),
+			Prompt:        types.StringNull(),
 			TestSetType:   types.StringNull(),
 			TestCaseCount: types.Int64Null(),
 			Tags:          tagSet,
@@ -146,6 +149,9 @@ func (d *testSetsDataSource) Read(ctx context.Context, req datasource.ReadReques
 		}
 		if remote.Description != nil {
 			summary.Description = types.StringValue(*remote.Description)
+		}
+		if remote.Prompt != nil {
+			summary.Prompt = types.StringValue(*remote.Prompt)
 		}
 		if remote.TestSetType != nil {
 			summary.TestSetType = types.StringValue(*remote.TestSetType)

@@ -27,11 +27,14 @@ func TestCreateTestSet(t *testing.T) {
 		if decoded["display_name"] != "Provider test" {
 			t.Errorf("display_name = %#v", decoded["display_name"])
 		}
+		if decoded["prompt"] != "Shared instructions" {
+			t.Errorf("prompt = %#v", decoded["prompt"])
+		}
 		metadata, ok := decoded["test_set_metadata"].(map[string]any)
 		if !ok || metadata["owner"] != "terraform" {
 			t.Errorf("test_set_metadata = %#v", decoded["test_set_metadata"])
 		}
-		return testResponse(http.StatusCreated, `{"test_set":{"name":"test-sets/abc12345","id":"abc12345","slug":"provider-test","display_name":"Provider test","description":"managed","test_set_type":"SCENARIO","test_set_metadata":{"owner":"terraform"},"parameters":{},"test_case_count":0,"tags":["ci"],"create_time":"2026-09-14T00:00:00Z","update_time":null}}`, nil), nil
+		return testResponse(http.StatusCreated, `{"test_set":{"name":"test-sets/abc12345","id":"abc12345","slug":"provider-test","display_name":"Provider test","description":"managed","prompt":"Shared instructions","test_set_type":"SCENARIO","test_set_metadata":{"owner":"terraform"},"parameters":{},"test_case_count":0,"tags":["ci"],"create_time":"2026-09-14T00:00:00Z","update_time":null}}`, nil), nil
 	})
 	apiClient, err := New("secret", "https://example.test/v1", WithHTTPClient(&http.Client{Transport: transport}))
 	if err != nil {
@@ -39,17 +42,19 @@ func TestCreateTestSet(t *testing.T) {
 	}
 	metadata := json.RawMessage(`{"owner":"terraform"}`)
 	description := "managed"
+	prompt := "Shared instructions"
 	tags := []string{"ci"}
 	created, err := apiClient.CreateTestSet(context.Background(), CreateTestSetInput{
 		DisplayName:     "Provider test",
 		Description:     &description,
+		Prompt:          &prompt,
 		TestSetMetadata: &metadata,
 		Tags:            &tags,
 	})
 	if err != nil {
 		t.Fatalf("CreateTestSet(): %v", err)
 	}
-	if created.ID != "abc12345" || created.Slug != "provider-test" {
+	if created.ID != "abc12345" || created.Slug != "provider-test" || created.Prompt == nil || *created.Prompt != "Shared instructions" {
 		t.Errorf("created = %#v", created)
 	}
 }
@@ -81,7 +86,7 @@ func TestGetAndUpdateTestSet(t *testing.T) {
 			if err := json.Unmarshal(body, &decoded); err != nil {
 				t.Fatalf("decode request body: %v", err)
 			}
-			if decoded["display_name"] != "Updated" || decoded["slug"] != "updated" {
+			if decoded["display_name"] != "Updated" || decoded["slug"] != "updated" || decoded["prompt"] != "" {
 				t.Errorf("request body = %#v", decoded)
 			}
 			return testResponse(http.StatusOK, `{"test_set":{"name":"test-sets/abc12345","id":"abc12345","slug":"updated","display_name":"Updated","description":"","test_set_type":"SCENARIO","test_set_metadata":{},"parameters":{},"test_case_count":0,"tags":[],"create_time":"2026-09-14T00:00:00Z","update_time":"2026-09-14T01:00:00Z"}}`, nil), nil
@@ -99,9 +104,11 @@ func TestGetAndUpdateTestSet(t *testing.T) {
 	}
 	displayName := "Updated"
 	slug := "updated"
+	prompt := ""
 	updated, err := apiClient.UpdateTestSet(context.Background(), "abc12345", UpdateTestSetInput{
 		DisplayName: &displayName,
 		Slug:        &slug,
+		Prompt:      &prompt,
 	})
 	if err != nil {
 		t.Fatalf("UpdateTestSet(): %v", err)

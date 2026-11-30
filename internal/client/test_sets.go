@@ -17,6 +17,7 @@ type TestSet struct {
 	Slug            string          `json:"slug"`
 	DisplayName     string          `json:"display_name"`
 	Description     *string         `json:"description"`
+	Prompt          *string         `json:"prompt"`
 	TestSetType     *string         `json:"test_set_type"`
 	TestSetMetadata json.RawMessage `json:"test_set_metadata"`
 	Parameters      json.RawMessage `json:"parameters"`
@@ -31,6 +32,7 @@ type CreateTestSetInput struct {
 	DisplayName     string           `json:"display_name"`
 	Slug            *string          `json:"slug,omitempty"`
 	Description     *string          `json:"description,omitempty"`
+	Prompt          *string          `json:"prompt,omitempty"`
 	TestSetType     *string          `json:"test_set_type,omitempty"`
 	TestSetMetadata *json.RawMessage `json:"test_set_metadata,omitempty"`
 	Parameters      *json.RawMessage `json:"parameters,omitempty"`
@@ -42,6 +44,7 @@ type UpdateTestSetInput struct {
 	DisplayName     *string          `json:"display_name,omitempty"`
 	Slug            *string          `json:"slug,omitempty"`
 	Description     *string          `json:"description,omitempty"`
+	Prompt          *string          `json:"prompt,omitempty"`
 	TestSetType     *string          `json:"test_set_type,omitempty"`
 	TestSetMetadata *json.RawMessage `json:"test_set_metadata,omitempty"`
 	Parameters      *json.RawMessage `json:"parameters,omitempty"`

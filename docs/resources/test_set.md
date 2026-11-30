@@ -16,6 +16,7 @@ Manages a Coval test set.
 resource "coval_test_set" "support" {
   display_name  = "Customer Support Scenarios"
   description   = "Scenarios managed by Terraform"
+  prompt        = "The caller is an existing customer."
   test_set_type = "SCENARIO"
 
   test_set_metadata = {
@@ -43,6 +44,7 @@ resource "coval_test_set" "support" {
 
 - `description` (String) Test-set description.
 - `parameters` (Dynamic) JSON object mapping parameter names to value arrays. Set {} to clear it.
+- `prompt` (String) Instructions prepended to each test case's prompt in the simulator system prompt. Remove it or set "" to clear it.
 - `slug` (String) URL-friendly identifier. Coval derives it from display_name when omitted.
 - `tags` (Set of String) Tags associated with the test set. Set [] to clear them.
 - `test_set_metadata` (Dynamic) Arbitrary JSON object containing additional test-set configuration. Set {} to clear it.
