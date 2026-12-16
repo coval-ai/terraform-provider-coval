@@ -30,6 +30,7 @@ type Persona struct {
 	WaitSeconds              *float64                `json:"wait_seconds"`
 	ConversationInitiation   *string                 `json:"conversation_initiation"`
 	InterruptionRate         string                  `json:"interruption_rate"`
+	SmartInterruptions       bool                    `json:"smart_interruptions_enabled"`
 	MultiLanguageSTT         *bool                   `json:"multi_language_stt"`
 	HoldMusicTimeoutSeconds  *float64                `json:"hold_music_timeout_seconds"`
 	SituateSpeaker           *string                 `json:"situate_speaker"`
@@ -70,6 +71,7 @@ type CreatePersonaInput struct {
 	WaitSeconds              *float64                `json:"wait_seconds,omitempty"`
 	ConversationInitiation   *string                 `json:"conversation_initiation,omitempty"`
 	InterruptionRate         *string                 `json:"interruption_rate,omitempty"`
+	SmartInterruptions       *bool                   `json:"smart_interruptions_enabled,omitempty"`
 	MultiLanguageSTT         *bool                   `json:"multi_language_stt,omitempty"`
 	HoldMusicTimeoutSeconds  *float64                `json:"hold_music_timeout_seconds,omitempty"`
 	SituateSpeaker           *string                 `json:"situate_speaker,omitempty"`
@@ -98,6 +100,7 @@ type UpdatePersonaInput struct {
 	WaitSeconds              *float64                `json:"wait_seconds"`
 	ConversationInitiation   *string                 `json:"conversation_initiation"`
 	InterruptionRate         string                  `json:"interruption_rate"`
+	SmartInterruptions       bool                    `json:"smart_interruptions_enabled"`
 	MultiLanguageSTT         *bool                   `json:"multi_language_stt"`
 	HoldMusicTimeoutSeconds  *float64                `json:"hold_music_timeout_seconds"`
 	SituateSpeaker           *string                 `json:"situate_speaker"`

@@ -56,6 +56,7 @@ resource "coval_persona" "support_customer" {
 - `persona_prompt` (String) Instructions describing the persona's behavior and personality. Required unless silent_mode is true; it can be cleared only while the persona remains silent.
 - `silent_mode` (Boolean) Whether the persona remains silent for the entire simulation.
 - `situate_speaker` (String) Persona speaker-placement preset.
+- `smart_interruptions_enabled` (Boolean) Whether Smart Interruptions is enabled for scenario-based voice tests. Describe when the persona should interrupt in the test-case prompt.
 - `tags` (Set of String) Tags associated with the persona. Set [] to clear them.
 - `voice` (String) Agent voice override for OpenAI Realtime endpoint simulations.
 - `voice_speed` (Number) Voice-speed multiplier from 0.25 through 2.0.

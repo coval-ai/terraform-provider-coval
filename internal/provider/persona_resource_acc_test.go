@@ -41,6 +41,7 @@ func TestAccPersonaResource(t *testing.T) {
 					resource.TestCheckResourceAttr(resourceName, "background_sound", "office"),
 					resource.TestCheckResourceAttr(resourceName, "conversation_initiation", "speak_first"),
 					resource.TestCheckResourceAttr(resourceName, "interruption_rate", "LOW"),
+					resource.TestCheckResourceAttr(resourceName, "smart_interruptions_enabled", "true"),
 					resource.TestCheckResourceAttr(resourceName, "initialization_parameters.customer_tier", "premium"),
 					resource.TestCheckResourceAttr(resourceName, "audio_degradation.preset", "cell-poor"),
 					resource.TestCheckResourceAttrSet(resourceName, "audio_degradation.preset_version"),
@@ -71,6 +72,7 @@ func TestAccPersonaResource(t *testing.T) {
 					resource.TestCheckNoResourceAttr(resourceName, "initialization_parameters"),
 					resource.TestCheckNoResourceAttr(resourceName, "audio_degradation"),
 					resource.TestCheckResourceAttr(resourceName, "interruption_rate", "NONE"),
+					resource.TestCheckResourceAttr(resourceName, "smart_interruptions_enabled", "false"),
 					resource.TestCheckResourceAttr(resourceName, "tags.#", "0"),
 					resource.TestCheckResourceAttr("data.coval_personas.matching", "personas.#", "1"),
 				),
@@ -145,7 +147,8 @@ func testAccPersonaConfig(name string, cleared bool) string {
   audio_degradation = {
     preset = "cell-poor"
   }
-  tags = ["terraform", "acceptance"]`
+  smart_interruptions_enabled = true
+  tags                        = ["terraform", "acceptance"]`
 	if cleared {
 		configuredName += " updated"
 		personaBehavior = "silent_mode = true"

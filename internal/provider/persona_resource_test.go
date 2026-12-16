@@ -106,6 +106,7 @@ func TestCreatePersonaInputConvertsNestedAndDynamicValues(t *testing.T) {
 		MultiPhoneConfig:         multiPhone,
 		InitializationParameters: types.DynamicValue(parametersObject),
 		InterruptionRate:         types.StringValue("NONE"),
+		SmartInterruptions:       types.BoolValue(true),
 		AudioDegradation:         audioDegradation,
 		Tags:                     tags,
 	})
@@ -120,6 +121,9 @@ func TestCreatePersonaInputConvertsNestedAndDynamicValues(t *testing.T) {
 	}
 	if input.InitializationParameters == nil || string(*input.InitializationParameters) != `{"customer_tier":"premium"}` {
 		t.Errorf("InitializationParameters = %s", valueOrNil(input.InitializationParameters))
+	}
+	if input.SmartInterruptions == nil || !*input.SmartInterruptions {
+		t.Errorf("SmartInterruptions = %#v", input.SmartInterruptions)
 	}
 	if input.Tags == nil || len(*input.Tags) != 2 {
 		t.Errorf("Tags = %#v", input.Tags)
@@ -137,6 +141,7 @@ func TestPersonaStatePreservesNullableFields(t *testing.T) {
 		LanguageCode:             stringValue("en-US"),
 		InitializationParameters: json.RawMessage(`{"customer_tier":"premium"}`),
 		InterruptionRate:         "NONE",
+		SmartInterruptions:       true,
 		Tags:                     []string{},
 		CreateTime:               "2026-09-17T00:00:00Z",
 	})
@@ -149,7 +154,7 @@ func TestPersonaStatePreservesNullableFields(t *testing.T) {
 	if state.InitializationParameters.IsNull() || state.InitializationParameters.IsUnknown() {
 		t.Fatal("initialization_parameters was not decoded")
 	}
-	if state.InterruptionRate.ValueString() != "NONE" {
+	if state.InterruptionRate.ValueString() != "NONE" || !state.SmartInterruptions.ValueBool() {
 		t.Errorf("state = %#v", state)
 	}
 }
