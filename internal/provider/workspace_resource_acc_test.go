@@ -136,16 +136,19 @@ func testAccCheckWorkspaceDestroy(state *terraform.State) error {
 	if err != nil {
 		return err
 	}
+	// A deleted workspace is absent from the list. Reading it by ID returns 403
+	// instead of 404 for API keys with workspace-scoped access.
+	workspaces, err := apiClient.ListWorkspaces(context.Background())
+	if err != nil {
+		return fmt.Errorf("list Coval workspaces after destroy: %w", err)
+	}
+	listed := make(map[string]bool, len(workspaces))
+	for _, workspace := range workspaces {
+		listed[workspace.ID] = true
+	}
 	for _, instance := range state.RootModule().Resources {
-		if instance.Type != "coval_workspace" {
-			continue
-		}
-		_, err := apiClient.GetWorkspace(context.Background(), instance.Primary.ID)
-		if err == nil {
+		if instance.Type == "coval_workspace" && listed[instance.Primary.ID] {
 			return fmt.Errorf("Coval workspace %s still exists after destroy", instance.Primary.ID)
-		}
-		if !client.IsNotFound(err) {
-			return fmt.Errorf("verify Coval workspace %s was destroyed: %w", instance.Primary.ID, err)
 		}
 	}
 	return nil
