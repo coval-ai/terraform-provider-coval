@@ -106,6 +106,7 @@ func TestCreatePersonaInputConvertsNestedAndDynamicValues(t *testing.T) {
 		MultiPhoneConfig:         multiPhone,
 		InitializationParameters: types.DynamicValue(parametersObject),
 		InterruptionRate:         types.StringValue("NONE"),
+		SmartInterruptions:       types.BoolValue(true),
 		AudioDegradation:         audioDegradation,
 		Tags:                     tags,
 	})
@@ -121,8 +122,52 @@ func TestCreatePersonaInputConvertsNestedAndDynamicValues(t *testing.T) {
 	if input.InitializationParameters == nil || string(*input.InitializationParameters) != `{"customer_tier":"premium"}` {
 		t.Errorf("InitializationParameters = %s", valueOrNil(input.InitializationParameters))
 	}
+	if input.SmartInterruptions == nil || !*input.SmartInterruptions {
+		t.Errorf("SmartInterruptions = %#v", input.SmartInterruptions)
+	}
 	if input.Tags == nil || len(*input.Tags) != 2 {
 		t.Errorf("Tags = %#v", input.Tags)
+	}
+}
+
+func TestUpdatePersonaInputSendsSmartInterruptionsOnlyWhenSet(t *testing.T) {
+	t.Parallel()
+
+	for _, test := range []struct {
+		name  string
+		value types.Bool
+		want  any
+	}{
+		{name: "omitted", value: types.BoolNull(), want: nil},
+		{name: "disabled", value: types.BoolValue(false), want: false},
+		{name: "enabled", value: types.BoolValue(true), want: true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+			input, diagnostics := updatePersonaInput(context.Background(), personaResourceModel{
+				Name:               types.StringValue("Provider persona"),
+				VoiceName:          types.StringValue("aria"),
+				LanguageCode:       types.StringValue("en-US"),
+				InterruptionRate:   types.StringValue("NONE"),
+				SmartInterruptions: test.value,
+				Tags:               types.SetNull(types.StringType),
+			})
+			if diagnostics.HasError() {
+				t.Fatalf("updatePersonaInput() diagnostics: %v", diagnostics)
+			}
+			body, err := json.Marshal(input)
+			if err != nil {
+				t.Fatalf("marshal update input: %v", err)
+			}
+			var decoded map[string]any
+			if err := json.Unmarshal(body, &decoded); err != nil {
+				t.Fatalf("decode update input: %v", err)
+			}
+			got, present := decoded["smart_interruptions_enabled"]
+			if present != (test.want != nil) || got != test.want {
+				t.Errorf("smart_interruptions_enabled = %#v, present = %t; want %#v", got, present, test.want)
+			}
+		})
 	}
 }
 
@@ -137,6 +182,7 @@ func TestPersonaStatePreservesNullableFields(t *testing.T) {
 		LanguageCode:             stringValue("en-US"),
 		InitializationParameters: json.RawMessage(`{"customer_tier":"premium"}`),
 		InterruptionRate:         "NONE",
+		SmartInterruptions:       true,
 		Tags:                     []string{},
 		CreateTime:               "2026-09-17T00:00:00Z",
 	})
@@ -149,7 +195,7 @@ func TestPersonaStatePreservesNullableFields(t *testing.T) {
 	if state.InitializationParameters.IsNull() || state.InitializationParameters.IsUnknown() {
 		t.Fatal("initialization_parameters was not decoded")
 	}
-	if state.InterruptionRate.ValueString() != "NONE" {
+	if state.InterruptionRate.ValueString() != "NONE" || !state.SmartInterruptions.ValueBool() {
 		t.Errorf("state = %#v", state)
 	}
 }

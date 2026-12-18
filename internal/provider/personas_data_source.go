@@ -46,6 +46,7 @@ type personaSummaryModel struct {
 	WaitSeconds             types.Float64 `tfsdk:"wait_seconds"`
 	ConversationInitiation  types.String  `tfsdk:"conversation_initiation"`
 	InterruptionRate        types.String  `tfsdk:"interruption_rate"`
+	SmartInterruptions      types.Bool    `tfsdk:"smart_interruptions_enabled"`
 	MultiLanguageSTT        types.Bool    `tfsdk:"multi_language_stt"`
 	HoldMusicTimeoutSeconds types.Float64 `tfsdk:"hold_music_timeout_seconds"`
 	SituateSpeaker          types.String  `tfsdk:"situate_speaker"`
@@ -172,6 +173,7 @@ func personaSummaryState(state personaResourceModel, updateTime types.String) pe
 		WaitSeconds:             state.WaitSeconds,
 		ConversationInitiation:  state.ConversationInitiation,
 		InterruptionRate:        state.InterruptionRate,
+		SmartInterruptions:      state.SmartInterruptions,
 		MultiLanguageSTT:        state.MultiLanguageSTT,
 		HoldMusicTimeoutSeconds: state.HoldMusicTimeoutSeconds,
 		SituateSpeaker:          state.SituateSpeaker,

@@ -90,7 +90,7 @@ func TestGetAndUpdatePersona(t *testing.T) {
 			if err := json.Unmarshal(body, &decoded); err != nil {
 				t.Fatalf("decode request body: %v", err)
 			}
-			if decoded["name"] != "Updated" || decoded["interruption_rate"] != "HIGH" {
+			if decoded["name"] != "Updated" || decoded["interruption_rate"] != "HIGH" || decoded["smart_interruptions_enabled"] != true {
 				t.Errorf("request body = %#v", decoded)
 			}
 			for _, key := range []string{"persona_prompt", "voice", "audio_degradation", "initialization_parameters"} {
@@ -111,17 +111,19 @@ func TestGetAndUpdatePersona(t *testing.T) {
 	if _, err := apiClient.GetPersona(context.Background(), testPersonaID); err != nil {
 		t.Fatalf("GetPersona(): %v", err)
 	}
+	smartInterruptions := true
 	updated, err := apiClient.UpdatePersona(context.Background(), testPersonaID, UpdatePersonaInput{
-		Name:             "Updated",
-		VoiceName:        "aria",
-		LanguageCode:     "en-US",
-		InterruptionRate: "HIGH",
-		Tags:             []string{},
+		Name:               "Updated",
+		VoiceName:          "aria",
+		LanguageCode:       "en-US",
+		InterruptionRate:   "HIGH",
+		SmartInterruptions: &smartInterruptions,
+		Tags:               []string{},
 	})
 	if err != nil {
 		t.Fatalf("UpdatePersona(): %v", err)
 	}
-	if updated.Name != "Updated" {
+	if updated.Name != "Updated" || !updated.SmartInterruptions {
 		t.Errorf("updated = %#v", updated)
 	}
 }
@@ -177,5 +179,5 @@ func TestDeletePersona(t *testing.T) {
 }
 
 func personaEnvelopeJSON(name string) string {
-	return `{"persona":{"resource_name":"personas/` + testPersonaID + `","id":"` + testPersonaID + `","name":"` + name + `","persona_prompt":"Act like a friendly customer","voice_name":"aria","language_code":"en-US","silent_mode":false,"multi_phone_config":{"phone_number_index":2,"phone_number_name":"secondary"},"initialization_parameters":{"customer_tier":"premium"},"custom_persona_data":null,"voice":null,"custom_voice_id":null,"background_sound":"office","background_sound_volume":0.3,"voice_volume":1.0,"voice_speed":1.0,"wait_seconds":0.5,"conversation_initiation":"speak_first","interruption_rate":"NONE","multi_language_stt":true,"hold_music_timeout_seconds":15,"situate_speaker":null,"audio_degradation":{"preset":"cell-poor","preset_version":1},"tags":["terraform"],"create_time":"2026-09-17T00:00:00Z","update_time":null}}`
+	return `{"persona":{"resource_name":"personas/` + testPersonaID + `","id":"` + testPersonaID + `","name":"` + name + `","persona_prompt":"Act like a friendly customer","voice_name":"aria","language_code":"en-US","silent_mode":false,"multi_phone_config":{"phone_number_index":2,"phone_number_name":"secondary"},"initialization_parameters":{"customer_tier":"premium"},"custom_persona_data":null,"voice":null,"custom_voice_id":null,"background_sound":"office","background_sound_volume":0.3,"voice_volume":1.0,"voice_speed":1.0,"wait_seconds":0.5,"conversation_initiation":"speak_first","interruption_rate":"NONE","smart_interruptions_enabled":true,"multi_language_stt":true,"hold_music_timeout_seconds":15,"situate_speaker":null,"audio_degradation":{"preset":"cell-poor","preset_version":1},"tags":["terraform"],"create_time":"2026-09-17T00:00:00Z","update_time":null}}`
 }

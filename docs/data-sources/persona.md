@@ -49,6 +49,7 @@ data "coval_persona" "support_customer" {
 - `resource_name` (String) Canonical API resource name.
 - `silent_mode` (Boolean) Whether the persona remains silent for the entire simulation.
 - `situate_speaker` (String) Persona speaker-placement preset.
+- `smart_interruptions_enabled` (Boolean) Whether Smart Interruptions is enabled for scenario-based voice tests.
 - `tags` (Set of String) Tags associated with the persona.
 - `update_time` (String) RFC 3339 timestamp of the latest update.
 - `voice` (String) Agent voice override for OpenAI Realtime endpoint simulations.

@@ -17,6 +17,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/identityschema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/setplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
@@ -69,6 +70,7 @@ type personaResourceModel struct {
 	WaitSeconds              types.Float64 `tfsdk:"wait_seconds"`
 	ConversationInitiation   types.String  `tfsdk:"conversation_initiation"`
 	InterruptionRate         types.String  `tfsdk:"interruption_rate"`
+	SmartInterruptions       types.Bool    `tfsdk:"smart_interruptions_enabled"`
 	MultiLanguageSTT         types.Bool    `tfsdk:"multi_language_stt"`
 	HoldMusicTimeoutSeconds  types.Float64 `tfsdk:"hold_music_timeout_seconds"`
 	SituateSpeaker           types.String  `tfsdk:"situate_speaker"`
@@ -209,11 +211,17 @@ func (r *personaResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 				Validators:          []validator.String{stringvalidator.OneOf("speak_first", "wait_for_user")},
 			},
 			"interruption_rate": schema.StringAttribute{
-				MarkdownDescription: "How often the persona interrupts the agent.",
+				MarkdownDescription: "How often the persona interrupts the agent on a timer. Not used while Smart Interruptions is active for a test; see `smart_interruptions_enabled`.",
 				Optional:            true,
 				Computed:            true,
 				Default:             stringdefault.StaticString("NONE"),
 				Validators:          []validator.String{stringvalidator.OneOf("NONE", "LOW", "MEDIUM", "HIGH")},
+			},
+			"smart_interruptions_enabled": schema.BoolAttribute{
+				MarkdownDescription: "Whether Smart Interruptions is enabled for scenario-based voice tests. Describe when the persona should interrupt in the test-case prompt. While Smart Interruptions is active for a test, the timer-driven interruptions set by `interruption_rate` are not used. When omitted, a new persona starts with it off and Terraform leaves an existing persona's setting unchanged; set `false` to turn it off.",
+				Optional:            true,
+				Computed:            true,
+				PlanModifiers:       []planmodifier.Bool{boolplanmodifier.UseStateForUnknown()},
 			},
 			"multi_language_stt": schema.BoolAttribute{
 				MarkdownDescription: "Whether multilingual speech-to-text is enabled.",
@@ -452,6 +460,7 @@ func createPersonaInput(ctx context.Context, plan personaResourceModel) (client.
 		WaitSeconds:              floatPointer(plan.WaitSeconds),
 		ConversationInitiation:   stringPointer(plan.ConversationInitiation),
 		InterruptionRate:         stringPointer(plan.InterruptionRate),
+		SmartInterruptions:       boolPointer(plan.SmartInterruptions),
 		MultiLanguageSTT:         boolPointer(plan.MultiLanguageSTT),
 		HoldMusicTimeoutSeconds:  floatPointer(plan.HoldMusicTimeoutSeconds),
 		SituateSpeaker:           stringPointer(plan.SituateSpeaker),
@@ -484,6 +493,7 @@ func updatePersonaInput(ctx context.Context, plan personaResourceModel) (client.
 		WaitSeconds:              createInput.WaitSeconds,
 		ConversationInitiation:   createInput.ConversationInitiation,
 		InterruptionRate:         plan.InterruptionRate.ValueString(),
+		SmartInterruptions:       createInput.SmartInterruptions,
 		MultiLanguageSTT:         createInput.MultiLanguageSTT,
 		HoldMusicTimeoutSeconds:  createInput.HoldMusicTimeoutSeconds,
 		SituateSpeaker:           createInput.SituateSpeaker,
@@ -560,6 +570,7 @@ func personaState(ctx context.Context, remote client.Persona) (personaResourceMo
 		WaitSeconds:              nullableFloat(remote.WaitSeconds),
 		ConversationInitiation:   nullableString(remote.ConversationInitiation),
 		InterruptionRate:         types.StringValue(remote.InterruptionRate),
+		SmartInterruptions:       types.BoolValue(remote.SmartInterruptions),
 		MultiLanguageSTT:         nullableBool(remote.MultiLanguageSTT),
 		HoldMusicTimeoutSeconds:  nullableFloat(remote.HoldMusicTimeoutSeconds),
 		SituateSpeaker:           nullableString(remote.SituateSpeaker),

@@ -115,6 +115,7 @@ func personaComputedDataSourceAttributes() map[string]schema.Attribute {
 				"preset_version": schema.Int64Attribute{MarkdownDescription: "Version of the channel degradation preset.", Computed: true},
 			},
 		},
+		"smart_interruptions_enabled": schema.BoolAttribute{MarkdownDescription: "Whether Smart Interruptions is enabled for scenario-based voice tests.", Computed: true},
 	}
 }
 
