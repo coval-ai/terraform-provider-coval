@@ -17,7 +17,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/identityschema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/setplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
@@ -211,17 +211,17 @@ func (r *personaResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 				Validators:          []validator.String{stringvalidator.OneOf("speak_first", "wait_for_user")},
 			},
 			"interruption_rate": schema.StringAttribute{
-				MarkdownDescription: "How often the persona interrupts the agent.",
+				MarkdownDescription: "How often the persona interrupts the agent on a timer. Not used while Smart Interruptions is active for a test; see `smart_interruptions_enabled`.",
 				Optional:            true,
 				Computed:            true,
 				Default:             stringdefault.StaticString("NONE"),
 				Validators:          []validator.String{stringvalidator.OneOf("NONE", "LOW", "MEDIUM", "HIGH")},
 			},
 			"smart_interruptions_enabled": schema.BoolAttribute{
-				MarkdownDescription: "Whether Smart Interruptions is enabled for scenario-based voice tests. Describe when the persona should interrupt in the test-case prompt.",
+				MarkdownDescription: "Whether Smart Interruptions is enabled for scenario-based voice tests. Describe when the persona should interrupt in the test-case prompt. While Smart Interruptions is active for a test, the timer-driven interruptions set by `interruption_rate` are not used. When omitted, a new persona starts with it off and Terraform leaves an existing persona's setting unchanged; set `false` to turn it off.",
 				Optional:            true,
 				Computed:            true,
-				Default:             booldefault.StaticBool(false),
+				PlanModifiers:       []planmodifier.Bool{boolplanmodifier.UseStateForUnknown()},
 			},
 			"multi_language_stt": schema.BoolAttribute{
 				MarkdownDescription: "Whether multilingual speech-to-text is enabled.",
@@ -493,7 +493,7 @@ func updatePersonaInput(ctx context.Context, plan personaResourceModel) (client.
 		WaitSeconds:              createInput.WaitSeconds,
 		ConversationInitiation:   createInput.ConversationInitiation,
 		InterruptionRate:         plan.InterruptionRate.ValueString(),
-		SmartInterruptions:       plan.SmartInterruptions.ValueBool(),
+		SmartInterruptions:       createInput.SmartInterruptions,
 		MultiLanguageSTT:         createInput.MultiLanguageSTT,
 		HoldMusicTimeoutSeconds:  createInput.HoldMusicTimeoutSeconds,
 		SituateSpeaker:           createInput.SituateSpeaker,

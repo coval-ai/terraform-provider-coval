@@ -81,7 +81,8 @@ type CreatePersonaInput struct {
 
 // UpdatePersonaInput contains the complete writable persona state sent to PATCH.
 // Fields intentionally do not use omitempty so Terraform null values clear the
-// corresponding nullable API fields.
+// corresponding nullable API fields. SmartInterruptions is omitted when nil so
+// the API keeps the persona's saved value.
 type UpdatePersonaInput struct {
 	SilentMode               *bool                   `json:"silent_mode"`
 	MultiPhoneConfig         *MultiPhoneConfig       `json:"multi_phone_config"`
@@ -100,7 +101,7 @@ type UpdatePersonaInput struct {
 	WaitSeconds              *float64                `json:"wait_seconds"`
 	ConversationInitiation   *string                 `json:"conversation_initiation"`
 	InterruptionRate         string                  `json:"interruption_rate"`
-	SmartInterruptions       bool                    `json:"smart_interruptions_enabled"`
+	SmartInterruptions       *bool                   `json:"smart_interruptions_enabled,omitempty"`
 	MultiLanguageSTT         *bool                   `json:"multi_language_stt"`
 	HoldMusicTimeoutSeconds  *float64                `json:"hold_music_timeout_seconds"`
 	SituateSpeaker           *string                 `json:"situate_speaker"`

@@ -130,6 +130,47 @@ func TestCreatePersonaInputConvertsNestedAndDynamicValues(t *testing.T) {
 	}
 }
 
+func TestUpdatePersonaInputSendsSmartInterruptionsOnlyWhenSet(t *testing.T) {
+	t.Parallel()
+
+	for _, test := range []struct {
+		name  string
+		value types.Bool
+		want  any
+	}{
+		{name: "omitted", value: types.BoolNull(), want: nil},
+		{name: "disabled", value: types.BoolValue(false), want: false},
+		{name: "enabled", value: types.BoolValue(true), want: true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+			input, diagnostics := updatePersonaInput(context.Background(), personaResourceModel{
+				Name:               types.StringValue("Provider persona"),
+				VoiceName:          types.StringValue("aria"),
+				LanguageCode:       types.StringValue("en-US"),
+				InterruptionRate:   types.StringValue("NONE"),
+				SmartInterruptions: test.value,
+				Tags:               types.SetNull(types.StringType),
+			})
+			if diagnostics.HasError() {
+				t.Fatalf("updatePersonaInput() diagnostics: %v", diagnostics)
+			}
+			body, err := json.Marshal(input)
+			if err != nil {
+				t.Fatalf("marshal update input: %v", err)
+			}
+			var decoded map[string]any
+			if err := json.Unmarshal(body, &decoded); err != nil {
+				t.Fatalf("decode update input: %v", err)
+			}
+			got, present := decoded["smart_interruptions_enabled"]
+			if present != (test.want != nil) || got != test.want {
+				t.Errorf("smart_interruptions_enabled = %#v, present = %t; want %#v", got, present, test.want)
+			}
+		})
+	}
+}
+
 func TestPersonaStatePreservesNullableFields(t *testing.T) {
 	t.Parallel()
 

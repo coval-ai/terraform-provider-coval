@@ -111,12 +111,13 @@ func TestGetAndUpdatePersona(t *testing.T) {
 	if _, err := apiClient.GetPersona(context.Background(), testPersonaID); err != nil {
 		t.Fatalf("GetPersona(): %v", err)
 	}
+	smartInterruptions := true
 	updated, err := apiClient.UpdatePersona(context.Background(), testPersonaID, UpdatePersonaInput{
 		Name:               "Updated",
 		VoiceName:          "aria",
 		LanguageCode:       "en-US",
 		InterruptionRate:   "HIGH",
-		SmartInterruptions: true,
+		SmartInterruptions: &smartInterruptions,
 		Tags:               []string{},
 	})
 	if err != nil {

@@ -50,13 +50,13 @@ resource "coval_persona" "support_customer" {
 - `custom_voice_id` (String) Server-issued custom voice reference belonging to the configured organization.
 - `hold_music_timeout_seconds` (Number) Seconds of no speech before disconnecting a hold-music scenario.
 - `initialization_parameters` (Dynamic) Arbitrary JSON object containing persona-level initialization parameters. Set {} to replace existing parameters with an empty object.
-- `interruption_rate` (String) How often the persona interrupts the agent.
+- `interruption_rate` (String) How often the persona interrupts the agent on a timer. Not used while Smart Interruptions is active for a test; see `smart_interruptions_enabled`.
 - `multi_language_stt` (Boolean) Whether multilingual speech-to-text is enabled.
 - `multi_phone_config` (Attributes) Caller-number selection. Omit it to let the simulation choose a random available number. (see [below for nested schema](#nestedatt--multi_phone_config))
 - `persona_prompt` (String) Instructions describing the persona's behavior and personality. Required unless silent_mode is true; it can be cleared only while the persona remains silent.
 - `silent_mode` (Boolean) Whether the persona remains silent for the entire simulation.
 - `situate_speaker` (String) Persona speaker-placement preset.
-- `smart_interruptions_enabled` (Boolean) Whether Smart Interruptions is enabled for scenario-based voice tests. Describe when the persona should interrupt in the test-case prompt.
+- `smart_interruptions_enabled` (Boolean) Whether Smart Interruptions is enabled for scenario-based voice tests. Describe when the persona should interrupt in the test-case prompt. While Smart Interruptions is active for a test, the timer-driven interruptions set by `interruption_rate` are not used. When omitted, a new persona starts with it off and Terraform leaves an existing persona's setting unchanged; set `false` to turn it off.
 - `tags` (Set of String) Tags associated with the persona. Set [] to clear them.
 - `voice` (String) Agent voice override for OpenAI Realtime endpoint simulations.
 - `voice_speed` (Number) Voice-speed multiplier from 0.25 through 2.0.

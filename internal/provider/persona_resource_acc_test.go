@@ -49,8 +49,10 @@ func TestAccPersonaResource(t *testing.T) {
 					resource.TestCheckResourceAttrSet(resourceName, "id"),
 					resource.TestCheckResourceAttrSet(resourceName, "resource_name"),
 					resource.TestCheckResourceAttr("data.coval_persona.current", "name", name),
+					resource.TestCheckResourceAttr("data.coval_persona.current", "smart_interruptions_enabled", "true"),
 					resource.TestCheckResourceAttr("data.coval_personas.matching", "personas.#", "1"),
 					resource.TestCheckResourceAttr("data.coval_personas.matching", "personas.0.name", name),
+					resource.TestCheckResourceAttr("data.coval_personas.matching", "personas.0.smart_interruptions_enabled", "true"),
 				),
 			},
 			{
@@ -75,6 +77,7 @@ func TestAccPersonaResource(t *testing.T) {
 					resource.TestCheckResourceAttr(resourceName, "smart_interruptions_enabled", "false"),
 					resource.TestCheckResourceAttr(resourceName, "tags.#", "0"),
 					resource.TestCheckResourceAttr("data.coval_personas.matching", "personas.#", "1"),
+					resource.TestCheckResourceAttr("data.coval_personas.matching", "personas.0.smart_interruptions_enabled", "false"),
 				),
 			},
 		},
@@ -153,8 +156,9 @@ func testAccPersonaConfig(name string, cleared bool) string {
 		configuredName += " updated"
 		personaBehavior = "silent_mode = true"
 		optionalFields = `
-  interruption_rate = "NONE"
-  tags              = []`
+  interruption_rate           = "NONE"
+  smart_interruptions_enabled = false
+  tags                        = []`
 	}
 	filter := fmt.Sprintf("name=%q", configuredName)
 	return fmt.Sprintf(`
