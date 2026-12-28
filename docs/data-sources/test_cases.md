@@ -37,6 +37,7 @@ data "coval_test_cases" "regression" {
 
 Read-Only:
 
+- `agent_response_wait_timeout_seconds` (Number) Agent response wait in seconds, or null for the platform default.
 - `create_time` (String)
 - `description` (String)
 - `expected_behaviors` (List of String)

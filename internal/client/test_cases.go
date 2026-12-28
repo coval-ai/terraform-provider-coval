@@ -11,48 +11,51 @@ import (
 
 // TestCase is the Coval public API representation of a test case.
 type TestCase struct {
-	Name               string          `json:"name"`
-	ID                 string          `json:"id"`
-	TestSetID          *string         `json:"test_set_id"`
-	InputString        string          `json:"input_str"`
-	ExpectedBehaviors  *[]string       `json:"expected_behaviors"`
-	ExpectedOutputJSON json.RawMessage `json:"expected_output_json"`
-	Description        *string         `json:"description"`
-	InputType          *string         `json:"input_type"`
-	ScriptTurns        json.RawMessage `json:"script_turns"`
-	SimulationMetadata json.RawMessage `json:"simulation_metadata_input"`
-	MetricInput        json.RawMessage `json:"metric_input"`
-	UserNotes          *string         `json:"user_notes"`
-	CreateTime         string          `json:"create_time"`
-	UpdateTime         *string         `json:"update_time"`
+	Name                            string          `json:"name"`
+	ID                              string          `json:"id"`
+	TestSetID                       *string         `json:"test_set_id"`
+	InputString                     string          `json:"input_str"`
+	ExpectedBehaviors               *[]string       `json:"expected_behaviors"`
+	ExpectedOutputJSON              json.RawMessage `json:"expected_output_json"`
+	AgentResponseWaitTimeoutSeconds *float64        `json:"agent_response_wait_timeout_seconds"`
+	Description                     *string         `json:"description"`
+	InputType                       *string         `json:"input_type"`
+	ScriptTurns                     json.RawMessage `json:"script_turns"`
+	SimulationMetadata              json.RawMessage `json:"simulation_metadata_input"`
+	MetricInput                     json.RawMessage `json:"metric_input"`
+	UserNotes                       *string         `json:"user_notes"`
+	CreateTime                      string          `json:"create_time"`
+	UpdateTime                      *string         `json:"update_time"`
 }
 
 // CreateTestCaseInput contains writable test-case fields.
 type CreateTestCaseInput struct {
-	TestSetID          string           `json:"test_set_id"`
-	InputString        string           `json:"input_str"`
-	ExpectedBehaviors  *[]string        `json:"expected_behaviors,omitempty"`
-	ExpectedOutputJSON *json.RawMessage `json:"expected_output_json,omitempty"`
-	Description        *string          `json:"description,omitempty"`
-	InputType          *string          `json:"input_type,omitempty"`
-	ScriptTurns        *json.RawMessage `json:"script_turns,omitempty"`
-	SimulationMetadata *json.RawMessage `json:"simulation_metadata_input,omitempty"`
-	MetricInput        *json.RawMessage `json:"metric_input,omitempty"`
-	UserNotes          *string          `json:"user_notes,omitempty"`
+	TestSetID                       string           `json:"test_set_id"`
+	InputString                     string           `json:"input_str"`
+	ExpectedBehaviors               *[]string        `json:"expected_behaviors,omitempty"`
+	ExpectedOutputJSON              *json.RawMessage `json:"expected_output_json,omitempty"`
+	AgentResponseWaitTimeoutSeconds *float64         `json:"agent_response_wait_timeout_seconds,omitempty"`
+	Description                     *string          `json:"description,omitempty"`
+	InputType                       *string          `json:"input_type,omitempty"`
+	ScriptTurns                     *json.RawMessage `json:"script_turns,omitempty"`
+	SimulationMetadata              *json.RawMessage `json:"simulation_metadata_input,omitempty"`
+	MetricInput                     *json.RawMessage `json:"metric_input,omitempty"`
+	UserNotes                       *string          `json:"user_notes,omitempty"`
 }
 
 // UpdateTestCaseInput contains test-case fields that may be changed in place.
 type UpdateTestCaseInput struct {
-	TestSetID          *string          `json:"test_set_id,omitempty"`
-	InputString        *string          `json:"input_str,omitempty"`
-	ExpectedBehaviors  *[]string        `json:"expected_behaviors,omitempty"`
-	ExpectedOutputJSON *json.RawMessage `json:"expected_output_json,omitempty"`
-	Description        *string          `json:"description,omitempty"`
-	InputType          *string          `json:"input_type,omitempty"`
-	ScriptTurns        *json.RawMessage `json:"script_turns,omitempty"`
-	SimulationMetadata *json.RawMessage `json:"simulation_metadata_input,omitempty"`
-	MetricInput        *json.RawMessage `json:"metric_input,omitempty"`
-	UserNotes          *string          `json:"user_notes,omitempty"`
+	TestSetID                       *string          `json:"test_set_id,omitempty"`
+	InputString                     *string          `json:"input_str,omitempty"`
+	ExpectedBehaviors               *[]string        `json:"expected_behaviors,omitempty"`
+	ExpectedOutputJSON              *json.RawMessage `json:"expected_output_json,omitempty"`
+	AgentResponseWaitTimeoutSeconds **float64        `json:"agent_response_wait_timeout_seconds,omitempty"`
+	Description                     *string          `json:"description,omitempty"`
+	InputType                       *string          `json:"input_type,omitempty"`
+	ScriptTurns                     *json.RawMessage `json:"script_turns,omitempty"`
+	SimulationMetadata              *json.RawMessage `json:"simulation_metadata_input,omitempty"`
+	MetricInput                     *json.RawMessage `json:"metric_input,omitempty"`
+	UserNotes                       *string          `json:"user_notes,omitempty"`
 }
 
 // ListTestCasesOptions filters and paginates test cases.
