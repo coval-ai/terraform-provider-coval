@@ -47,6 +47,7 @@ resource "coval_test_case" "refund_policy" {
 
 ### Optional
 
+- `agent_response_wait_timeout_seconds` (Number) Seconds to wait for an agent response. Zero waits until the simulation ends. Omit to use the platform default.
 - `description` (String) Human-readable test-case description. Set an empty string to clear it.
 - `expected_behaviors` (List of String) Ordered behaviors expected from the agent. Set [] to clear them.
 - `expected_output_json` (Dynamic) Arbitrary JSON object containing the expected structured output. Set {} to clear it.

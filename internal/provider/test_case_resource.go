@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/coval-ai/terraform-provider-coval/internal/client"
+	"github.com/hashicorp/terraform-plugin-framework-validators/float64validator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -33,20 +34,21 @@ type testCaseResource struct {
 }
 
 type testCaseResourceModel struct {
-	ID                 types.String  `tfsdk:"id"`
-	WorkspaceID        types.String  `tfsdk:"workspace_id"`
-	Name               types.String  `tfsdk:"name"`
-	TestSetID          types.String  `tfsdk:"test_set_id"`
-	InputString        types.String  `tfsdk:"input_str"`
-	ExpectedBehaviors  types.List    `tfsdk:"expected_behaviors"`
-	ExpectedOutputJSON types.Dynamic `tfsdk:"expected_output_json"`
-	Description        types.String  `tfsdk:"description"`
-	InputType          types.String  `tfsdk:"input_type"`
-	ScriptTurns        types.Dynamic `tfsdk:"script_turns"`
-	SimulationMetadata types.Dynamic `tfsdk:"simulation_metadata_input"`
-	MetricInput        types.Dynamic `tfsdk:"metric_input"`
-	UserNotes          types.String  `tfsdk:"user_notes"`
-	CreateTime         types.String  `tfsdk:"create_time"`
+	ID                              types.String  `tfsdk:"id"`
+	WorkspaceID                     types.String  `tfsdk:"workspace_id"`
+	Name                            types.String  `tfsdk:"name"`
+	TestSetID                       types.String  `tfsdk:"test_set_id"`
+	InputString                     types.String  `tfsdk:"input_str"`
+	ExpectedBehaviors               types.List    `tfsdk:"expected_behaviors"`
+	ExpectedOutputJSON              types.Dynamic `tfsdk:"expected_output_json"`
+	AgentResponseWaitTimeoutSeconds types.Float64 `tfsdk:"agent_response_wait_timeout_seconds"`
+	Description                     types.String  `tfsdk:"description"`
+	InputType                       types.String  `tfsdk:"input_type"`
+	ScriptTurns                     types.Dynamic `tfsdk:"script_turns"`
+	SimulationMetadata              types.Dynamic `tfsdk:"simulation_metadata_input"`
+	MetricInput                     types.Dynamic `tfsdk:"metric_input"`
+	UserNotes                       types.String  `tfsdk:"user_notes"`
+	CreateTime                      types.String  `tfsdk:"create_time"`
 }
 
 type testCaseIdentityModel struct {
@@ -99,6 +101,11 @@ func (r *testCaseResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 				Optional:            true,
 				Computed:            true,
 				PlanModifiers:       []planmodifier.Dynamic{dynamicplanmodifier.UseStateForUnknown()},
+			},
+			"agent_response_wait_timeout_seconds": schema.Float64Attribute{
+				MarkdownDescription: "Seconds to wait for an agent response. Zero waits until the simulation ends. Omit to use the platform default.",
+				Optional:            true,
+				Validators:          []validator.Float64{float64validator.AtLeast(0)},
 			},
 			"description": schema.StringAttribute{
 				MarkdownDescription: "Human-readable test-case description. Set an empty string to clear it.",
@@ -295,13 +302,23 @@ func (r *testCaseResource) Read(ctx context.Context, req resource.ReadRequest, r
 		resp.Diagnostics.AddError("Unable to read Coval test case", err.Error())
 		return
 	}
-	refreshed, diagnostics := testCaseResourceState(ctx, remote, &state)
+	refreshed, diagnostics := refreshTestCaseState(ctx, remote, state)
 	resp.Diagnostics.Append(diagnostics...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, &refreshed)...)
 	resp.Diagnostics.Append(resp.Identity.Set(ctx, testCaseIdentityModel{ID: refreshed.ID, WorkspaceID: refreshed.WorkspaceID})...)
+}
+
+func refreshTestCaseState(ctx context.Context, remote client.TestCase, state testCaseResourceModel) (testCaseResourceModel, diag.Diagnostics) {
+	// An existing unmanaged wait may have been set outside Terraform before this
+	// field was supported. Do not adopt it and then clear it on an unrelated apply.
+	// Imports have no prior resource name, so they still capture remote values.
+	if !state.Name.IsNull() && state.AgentResponseWaitTimeoutSeconds.IsNull() {
+		remote.AgentResponseWaitTimeoutSeconds = nil
+	}
+	return testCaseResourceState(ctx, remote, &state)
 }
 
 func (r *testCaseResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
@@ -311,7 +328,12 @@ func (r *testCaseResource) Update(ctx context.Context, req resource.UpdateReques
 		return
 	}
 
-	input, diagnostics := updateTestCaseInput(ctx, plan)
+	var previous types.Float64
+	resp.Diagnostics.Append(req.State.GetAttribute(ctx, path.Root("agent_response_wait_timeout_seconds"), &previous)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	input, diagnostics := updateTestCaseInput(ctx, plan, previous)
 	resp.Diagnostics.Append(diagnostics...)
 	if resp.Diagnostics.HasError() {
 		return
@@ -321,13 +343,22 @@ func (r *testCaseResource) Update(ctx context.Context, req resource.UpdateReques
 		resp.Diagnostics.AddError("Unable to update Coval test case", err.Error())
 		return
 	}
-	state, diagnostics := testCaseResourceState(ctx, updated, &plan)
+	state, diagnostics := updatedTestCaseState(ctx, updated, plan, previous)
 	resp.Diagnostics.Append(diagnostics...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 	resp.Diagnostics.Append(resp.Identity.Set(ctx, testCaseIdentityModel{ID: state.ID, WorkspaceID: state.WorkspaceID})...)
+}
+
+func updatedTestCaseState(ctx context.Context, updated client.TestCase, plan testCaseResourceModel, previous types.Float64) (testCaseResourceModel, diag.Diagnostics) {
+	// An unrelated update may return a remote override that Terraform does not manage.
+	// Preserve the API response for an explicit clear so a failed clear is visible.
+	if previous.IsNull() && plan.AgentResponseWaitTimeoutSeconds.IsNull() {
+		updated.AgentResponseWaitTimeoutSeconds = nil
+	}
+	return testCaseResourceState(ctx, updated, &plan)
 }
 
 func (r *testCaseResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
@@ -347,6 +378,9 @@ func (r *testCaseResource) ImportState(ctx context.Context, req resource.ImportS
 
 func createTestCaseInput(ctx context.Context, plan testCaseResourceModel) (client.CreateTestCaseInput, diag.Diagnostics) {
 	var diagnostics diag.Diagnostics
+	if plan.AgentResponseWaitTimeoutSeconds.IsUnknown() {
+		diagnostics.AddAttributeError(path.Root("agent_response_wait_timeout_seconds"), "Unknown response wait", "Resolve the response wait before applying.")
+	}
 	expectedBehaviors, behaviorDiagnostics := stringList(ctx, plan.ExpectedBehaviors)
 	diagnostics.Append(behaviorDiagnostics...)
 	expectedOutput, err := dynamicJSONObject(plan.ExpectedOutputJSON)
@@ -378,34 +412,41 @@ func createTestCaseInput(ctx context.Context, plan testCaseResourceModel) (clien
 	}
 
 	return client.CreateTestCaseInput{
-		TestSetID:          plan.TestSetID.ValueString(),
-		InputString:        plan.InputString.ValueString(),
-		ExpectedBehaviors:  expectedBehaviors,
-		ExpectedOutputJSON: expectedOutput,
-		Description:        stringPointer(plan.Description),
-		InputType:          stringPointer(plan.InputType),
-		ScriptTurns:        scriptTurns,
-		SimulationMetadata: simulationMetadata,
-		MetricInput:        metricInput,
-		UserNotes:          stringPointer(plan.UserNotes),
+		TestSetID:                       plan.TestSetID.ValueString(),
+		InputString:                     plan.InputString.ValueString(),
+		ExpectedBehaviors:               expectedBehaviors,
+		ExpectedOutputJSON:              expectedOutput,
+		AgentResponseWaitTimeoutSeconds: floatPointer(plan.AgentResponseWaitTimeoutSeconds),
+		Description:                     stringPointer(plan.Description),
+		InputType:                       stringPointer(plan.InputType),
+		ScriptTurns:                     scriptTurns,
+		SimulationMetadata:              simulationMetadata,
+		MetricInput:                     metricInput,
+		UserNotes:                       stringPointer(plan.UserNotes),
 	}, diagnostics
 }
 
-func updateTestCaseInput(ctx context.Context, plan testCaseResourceModel) (client.UpdateTestCaseInput, diag.Diagnostics) {
+func updateTestCaseInput(ctx context.Context, plan testCaseResourceModel, previous types.Float64) (client.UpdateTestCaseInput, diag.Diagnostics) {
 	createInput, diagnostics := createTestCaseInput(ctx, plan)
 	testSetID := createInput.TestSetID
 	inputString := createInput.InputString
+	// PATCH distinguishes omission from clearing a previously configured override.
+	var wait **float64
+	if !plan.AgentResponseWaitTimeoutSeconds.IsUnknown() && !previous.Equal(plan.AgentResponseWaitTimeoutSeconds) {
+		wait = &createInput.AgentResponseWaitTimeoutSeconds
+	}
 	return client.UpdateTestCaseInput{
-		TestSetID:          &testSetID,
-		InputString:        &inputString,
-		ExpectedBehaviors:  createInput.ExpectedBehaviors,
-		ExpectedOutputJSON: createInput.ExpectedOutputJSON,
-		Description:        createInput.Description,
-		InputType:          createInput.InputType,
-		ScriptTurns:        createInput.ScriptTurns,
-		SimulationMetadata: createInput.SimulationMetadata,
-		MetricInput:        createInput.MetricInput,
-		UserNotes:          createInput.UserNotes,
+		AgentResponseWaitTimeoutSeconds: wait,
+		TestSetID:                       &testSetID,
+		InputString:                     &inputString,
+		ExpectedBehaviors:               createInput.ExpectedBehaviors,
+		ExpectedOutputJSON:              createInput.ExpectedOutputJSON,
+		Description:                     createInput.Description,
+		InputType:                       createInput.InputType,
+		ScriptTurns:                     createInput.ScriptTurns,
+		SimulationMetadata:              createInput.SimulationMetadata,
+		MetricInput:                     createInput.MetricInput,
+		UserNotes:                       createInput.UserNotes,
 	}, diagnostics
 }
 
@@ -470,20 +511,21 @@ func testCaseResourceState(ctx context.Context, remote client.TestCase, prior *t
 	}
 
 	state := testCaseResourceModel{
-		ID:                 types.StringValue(remote.ID),
-		WorkspaceID:        types.StringNull(),
-		Name:               types.StringValue(remote.Name),
-		TestSetID:          types.StringNull(),
-		InputString:        types.StringValue(remote.InputString),
-		ExpectedBehaviors:  expectedBehaviors,
-		ExpectedOutputJSON: expectedOutput,
-		Description:        types.StringNull(),
-		InputType:          types.StringNull(),
-		ScriptTurns:        scriptTurns,
-		SimulationMetadata: simulationMetadata,
-		MetricInput:        metricInput,
-		UserNotes:          types.StringNull(),
-		CreateTime:         types.StringValue(remote.CreateTime),
+		ID:                              types.StringValue(remote.ID),
+		WorkspaceID:                     types.StringNull(),
+		Name:                            types.StringValue(remote.Name),
+		TestSetID:                       types.StringNull(),
+		InputString:                     types.StringValue(remote.InputString),
+		ExpectedBehaviors:               expectedBehaviors,
+		ExpectedOutputJSON:              expectedOutput,
+		AgentResponseWaitTimeoutSeconds: nullableFloat(remote.AgentResponseWaitTimeoutSeconds),
+		Description:                     types.StringNull(),
+		InputType:                       types.StringNull(),
+		ScriptTurns:                     scriptTurns,
+		SimulationMetadata:              simulationMetadata,
+		MetricInput:                     metricInput,
+		UserNotes:                       types.StringNull(),
+		CreateTime:                      types.StringValue(remote.CreateTime),
 	}
 	if prior != nil {
 		state.WorkspaceID = prior.WorkspaceID

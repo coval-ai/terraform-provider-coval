@@ -28,16 +28,17 @@ type testCasesDataSourceModel struct {
 }
 
 type testCaseSummaryModel struct {
-	ID                types.String `tfsdk:"id"`
-	Name              types.String `tfsdk:"name"`
-	TestSetID         types.String `tfsdk:"test_set_id"`
-	InputString       types.String `tfsdk:"input_str"`
-	ExpectedBehaviors types.List   `tfsdk:"expected_behaviors"`
-	Description       types.String `tfsdk:"description"`
-	InputType         types.String `tfsdk:"input_type"`
-	UserNotes         types.String `tfsdk:"user_notes"`
-	CreateTime        types.String `tfsdk:"create_time"`
-	UpdateTime        types.String `tfsdk:"update_time"`
+	ID                              types.String  `tfsdk:"id"`
+	Name                            types.String  `tfsdk:"name"`
+	TestSetID                       types.String  `tfsdk:"test_set_id"`
+	InputString                     types.String  `tfsdk:"input_str"`
+	ExpectedBehaviors               types.List    `tfsdk:"expected_behaviors"`
+	AgentResponseWaitTimeoutSeconds types.Float64 `tfsdk:"agent_response_wait_timeout_seconds"`
+	Description                     types.String  `tfsdk:"description"`
+	InputType                       types.String  `tfsdk:"input_type"`
+	UserNotes                       types.String  `tfsdk:"user_notes"`
+	CreateTime                      types.String  `tfsdk:"create_time"`
+	UpdateTime                      types.String  `tfsdk:"update_time"`
 }
 
 func newTestCasesDataSource() datasource.DataSource {
@@ -65,16 +66,17 @@ func (d *testCasesDataSource) Schema(_ context.Context, _ datasource.SchemaReque
 				MarkdownDescription: "All matching test-case summaries. Use the singular coval_test_case data source to retrieve dynamic JSON fields.",
 				Computed:            true,
 				NestedObject: schema.NestedAttributeObject{Attributes: map[string]schema.Attribute{
-					"id":                 schema.StringAttribute{Computed: true},
-					"name":               schema.StringAttribute{Computed: true},
-					"test_set_id":        schema.StringAttribute{Computed: true},
-					"input_str":          schema.StringAttribute{Computed: true},
-					"expected_behaviors": schema.ListAttribute{ElementType: types.StringType, Computed: true},
-					"description":        schema.StringAttribute{Computed: true},
-					"input_type":         schema.StringAttribute{Computed: true},
-					"user_notes":         schema.StringAttribute{Computed: true},
-					"create_time":        schema.StringAttribute{Computed: true},
-					"update_time":        schema.StringAttribute{Computed: true},
+					"id":                                  schema.StringAttribute{Computed: true},
+					"name":                                schema.StringAttribute{Computed: true},
+					"test_set_id":                         schema.StringAttribute{Computed: true},
+					"input_str":                           schema.StringAttribute{Computed: true},
+					"expected_behaviors":                  schema.ListAttribute{ElementType: types.StringType, Computed: true},
+					"agent_response_wait_timeout_seconds": schema.Float64Attribute{Computed: true, MarkdownDescription: "Agent response wait in seconds, or null for the platform default."},
+					"description":                         schema.StringAttribute{Computed: true},
+					"input_type":                          schema.StringAttribute{Computed: true},
+					"user_notes":                          schema.StringAttribute{Computed: true},
+					"create_time":                         schema.StringAttribute{Computed: true},
+					"update_time":                         schema.StringAttribute{Computed: true},
 				}},
 			},
 		},
@@ -123,16 +125,17 @@ func (d *testCasesDataSource) Read(ctx context.Context, req datasource.ReadReque
 			resp.Diagnostics.Append(diagnostics...)
 		}
 		summary := testCaseSummaryModel{
-			ID:                types.StringValue(remote.ID),
-			Name:              types.StringValue(remote.Name),
-			TestSetID:         types.StringNull(),
-			InputString:       types.StringValue(remote.InputString),
-			ExpectedBehaviors: expectedBehaviors,
-			Description:       types.StringNull(),
-			InputType:         types.StringNull(),
-			UserNotes:         types.StringNull(),
-			CreateTime:        types.StringValue(remote.CreateTime),
-			UpdateTime:        types.StringNull(),
+			ID:                              types.StringValue(remote.ID),
+			Name:                            types.StringValue(remote.Name),
+			TestSetID:                       types.StringNull(),
+			InputString:                     types.StringValue(remote.InputString),
+			ExpectedBehaviors:               expectedBehaviors,
+			AgentResponseWaitTimeoutSeconds: nullableFloat(remote.AgentResponseWaitTimeoutSeconds),
+			Description:                     types.StringNull(),
+			InputType:                       types.StringNull(),
+			UserNotes:                       types.StringNull(),
+			CreateTime:                      types.StringValue(remote.CreateTime),
+			UpdateTime:                      types.StringNull(),
 		}
 		if remote.TestSetID != nil {
 			summary.TestSetID = types.StringValue(*remote.TestSetID)

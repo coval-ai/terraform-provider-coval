@@ -377,3 +377,109 @@ func assertDynamicJSONArray(t *testing.T, name string, value types.Dynamic, want
 		t.Errorf("%s = %s, want %s", name, got, want)
 	}
 }
+
+func TestTestCaseResponseWaitLifecycle(t *testing.T) {
+	t.Parallel()
+	ctx := t.Context()
+	unset, zero, value := types.Float64Null(), types.Float64Value(0), types.Float64Value(45.5)
+	for _, tc := range []struct {
+		name             string
+		before, after    types.Float64
+		created, patched string
+	}{
+		{"unspecified", unset, unset, "", ""},
+		{"zero", unset, zero, "0", "0"},
+		{"fractional", zero, value, "45.5", "45.5"},
+		{"unchanged", value, value, "45.5", ""},
+		{"clear", value, unset, "", "null"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			plan := testCaseResourceModel{AgentResponseWaitTimeoutSeconds: tc.after, ExpectedBehaviors: types.ListNull(types.StringType)}
+			create, d := createTestCaseInput(ctx, plan)
+			if d.HasError() {
+				t.Fatal(d)
+			}
+			update, d := updateTestCaseInput(ctx, plan, tc.before)
+			if d.HasError() {
+				t.Fatal(d)
+			}
+			check := func(input any, want string) {
+				t.Helper()
+				data, err := json.Marshal(input)
+				if err != nil {
+					t.Fatal(err)
+				}
+				var fields map[string]json.RawMessage
+				if err := json.Unmarshal(data, &fields); err != nil {
+					t.Fatal(err)
+				}
+				if got := string(fields["agent_response_wait_timeout_seconds"]); got != want {
+					t.Fatalf("got %q, want %q", got, want)
+				}
+			}
+			check(create, tc.created)
+			check(update, tc.patched)
+			state, d := testCaseResourceState(ctx, client.TestCase{AgentResponseWaitTimeoutSeconds: create.AgentResponseWaitTimeoutSeconds}, nil)
+			if d.HasError() || !state.AgentResponseWaitTimeoutSeconds.Equal(tc.after) {
+				t.Fatalf("refresh got %v with %v", state.AgentResponseWaitTimeoutSeconds, d)
+			}
+		})
+	}
+}
+
+func TestTestCaseResponseWaitValidation(t *testing.T) {
+	t.Parallel()
+	var response resource.SchemaResponse
+	newTestCaseResource().Schema(t.Context(), resource.SchemaRequest{}, &response)
+	wait, ok := response.Schema.Attributes["agent_response_wait_timeout_seconds"].(schema.Float64Attribute)
+	if !ok || !wait.Optional || wait.Computed || len(wait.Validators) == 0 {
+		t.Fatal("missing optional response wait validation")
+	}
+	for _, seconds := range []float64{-1, 0, 0.25, 90} {
+		var checked validator.Float64Response
+		for _, v := range wait.Validators {
+			v.ValidateFloat64(t.Context(), validator.Float64Request{ConfigValue: types.Float64Value(seconds)}, &checked)
+		}
+		if checked.Diagnostics.HasError() != (seconds < 0) {
+			t.Fatalf("unexpected response wait validation for %v", seconds)
+		}
+	}
+	_, diags := createTestCaseInput(t.Context(), testCaseResourceModel{ExpectedBehaviors: types.ListNull(types.StringType), AgentResponseWaitTimeoutSeconds: types.Float64Unknown()})
+	if !diags.HasError() {
+		t.Fatal("accepted unknown wait during apply")
+	}
+}
+
+func TestResponseWaitRefresh(t *testing.T) {
+	t.Parallel()
+	current := 12.5
+	for _, tc := range []struct {
+		name  string
+		prior testCaseResourceModel
+		want  types.Float64
+	}{
+		{"unmanaged", testCaseResourceModel{Name: types.StringValue("test-cases/example")}, types.Float64Null()},
+		{"managed drift", testCaseResourceModel{Name: types.StringValue("test-cases/example"), AgentResponseWaitTimeoutSeconds: types.Float64Value(30)}, types.Float64Value(current)},
+		{"import", testCaseResourceModel{ID: types.StringValue("example")}, types.Float64Value(current)},
+	} {
+		refreshed, d := refreshTestCaseState(t.Context(), client.TestCase{AgentResponseWaitTimeoutSeconds: &current}, tc.prior)
+		if d.HasError() || !refreshed.AgentResponseWaitTimeoutSeconds.Equal(tc.want) {
+			t.Errorf("%s got %v with %v", tc.name, refreshed.AgentResponseWaitTimeoutSeconds, d)
+		}
+	}
+}
+
+func TestResponseWaitUpdateState(t *testing.T) {
+	t.Parallel()
+	current := 12.5
+	remote := client.TestCase{AgentResponseWaitTimeoutSeconds: &current}
+	plan := testCaseResourceModel{AgentResponseWaitTimeoutSeconds: types.Float64Null()}
+	unmanaged, d := updatedTestCaseState(t.Context(), remote, plan, types.Float64Null())
+	if d.HasError() || !unmanaged.AgentResponseWaitTimeoutSeconds.IsNull() {
+		t.Fatalf("unrelated update adopted remote override: %v, %v", unmanaged.AgentResponseWaitTimeoutSeconds, d)
+	}
+	cleared, d := updatedTestCaseState(t.Context(), remote, plan, types.Float64Value(30))
+	if d.HasError() || !cleared.AgentResponseWaitTimeoutSeconds.Equal(types.Float64Value(current)) {
+		t.Fatalf("masked failed clear: %v, %v", cleared.AgentResponseWaitTimeoutSeconds, d)
+	}
+}

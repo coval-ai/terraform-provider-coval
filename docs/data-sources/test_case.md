@@ -31,6 +31,7 @@ data "coval_test_case" "refund_policy" {
 
 ### Read-Only
 
+- `agent_response_wait_timeout_seconds` (Number) Seconds to wait for an agent response. Null uses the platform default. Zero waits until the simulation ends.
 - `create_time` (String) RFC 3339 creation timestamp.
 - `description` (String) Human-readable test-case description.
 - `expected_behaviors` (List of String) Ordered behaviors expected from the agent.

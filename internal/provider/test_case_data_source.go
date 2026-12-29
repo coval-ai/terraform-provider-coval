@@ -60,6 +60,10 @@ func (d *testCaseDataSource) Schema(_ context.Context, _ datasource.SchemaReques
 				MarkdownDescription: "Arbitrary JSON object containing the expected structured output.",
 				Computed:            true,
 			},
+			"agent_response_wait_timeout_seconds": schema.Float64Attribute{
+				MarkdownDescription: "Seconds to wait for an agent response. Null uses the platform default. Zero waits until the simulation ends.",
+				Computed:            true,
+			},
 			"description": schema.StringAttribute{
 				MarkdownDescription: "Human-readable test-case description.",
 				Computed:            true,
