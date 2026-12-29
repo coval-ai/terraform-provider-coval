@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.5.0](https://github.com/coval-ai/terraform-provider-coval/compare/v2.4.0...v2.5.0) (2026-12-29)
+
+### Features
+
+* **test-case:** support configurable agent response waits [COVAL-11083] ([#35](https://github.com/coval-ai/terraform-provider-coval/issues/35)) ([6f85088](https://github.com/coval-ai/terraform-provider-coval/commit/6f85088d57211f639e9cfbac5c92c853230b8a11))
+
 ## [2.4.0](https://github.com/coval-ai/terraform-provider-coval/compare/v2.3.0...v2.4.0) (2026-12-18)
 
 ### Features
